@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoomStatus {
+  LOBBY
+  STARTED
+  FINISHED
+}
+
+model Guest {
+  id          String       @id @default(cuid())
+  tokenHash   String       @unique
+  name        String
+  createdAt   DateTime     @default(now())
+  memberships Membership[]
+  hostedRooms Room[]       @relation("Host")
+}
+
+model Room {
+  id        String       @id @default(cuid())
+  code      String       @unique
+  hostId    String
+  host      Guest        @relation("Host", fields: [hostId], references: [id])
+  status    RoomStatus   @default(LOBBY)
+  createdAt DateTime     @default(now())
+  expiresAt DateTime
+  members   Membership[]
+  savedGame SavedGame?
+
+  @@index([expiresAt])
+}
+
+model Membership {
+  roomId      String
+  guestId     String
+  room        Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  guest       Guest    @relation(fields: [guestId], references: [id], onDelete: Cascade)
+  displayName String
+  color       String
+  ready       Boolean  @default(false)
+  joinedAt    DateTime @default(now())
+
+  @@id([roomId, guestId])
+  @@unique([roomId, color])
+}
+
+model SavedGame {
+  id        String   @id @default(cuid())
+  roomId    String   @unique
+  room      Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  state     Json
+  result    Json?
+  updatedAt DateTime @updatedAt
+}
+
+
