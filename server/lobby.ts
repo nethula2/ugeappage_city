@@ -47,7 +47,7 @@ export function availableColor(
 export const DEFAULT_SETTINGS = {
   startingBalance: 20000,
   maxPlayers: 8,
-  turnDurationSec: 60,
+  turnDurationSec: 0,
   taxMultiplier: 1,
   allowLoans: true,
   allowTrading: true,
@@ -60,7 +60,7 @@ export const DEFAULT_SETTINGS = {
 export const settingsSchema = z.object({
   startingBalance: z.number().int().min(1000).max(100000).optional(),
   maxPlayers: z.number().int().min(2).max(8).optional(),
-  turnDurationSec: z.number().int().min(15).max(180).optional(),
+  turnDurationSec: z.number().int().min(0).max(180).optional(),
   taxMultiplier: z.number().min(0).max(3).optional(),
   allowLoans: z.boolean().optional(),
   allowTrading: z.boolean().optional(),

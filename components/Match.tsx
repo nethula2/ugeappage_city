@@ -40,6 +40,14 @@ function TurnTimer({ deadline, offset }: { deadline: number; offset: number }) {
     }, 500);
     return () => clearInterval(id);
   }, [deadline, offset]);
+  const unlimited = deadline - Date.now() - offset > 86400000;
+  if (unlimited) {
+    return (
+      <span className="font-mono tabular-nums text-[#8A8A8A] text-[10px] uppercase tracking-[0.1em]">
+        No limit
+      </span>
+    );
+  }
   return (
     <span className="font-mono tabular-nums text-[#C9A24B] font-semibold">
       {seconds}s
@@ -578,6 +586,38 @@ export default function Match({
                       )}
                       {!isOnline && !x.out ? " · OFFLINE" : ""}
                     </div>
+                    {(() => {
+                      const deeds = g.properties.filter(
+                        pr => pr.ownerId === x.id || pr.coOwnerId === x.id
+                      );
+                      if (!deeds.length) return null;
+                      return (
+                        <div className="mt-1.5 flex flex-wrap gap-1">
+                          {deeds.map(pr => (
+                            <button
+                              key={pr.tileId}
+                              type="button"
+                              onClick={() => handleSelectTile(pr.tileId)}
+                              className={`!m-0 !px-1.5 !py-0.5 !text-[10px] rounded-[4px] border transition-colors ${
+                                selected === pr.tileId
+                                  ? "!border-[#C9A24B] !text-[#C9A24B] !bg-[#C9A24B]/10"
+                                  : "!border-[#1F1F1F] !bg-[#121212] !text-[#8A8A8A] hover:!text-[#F5F5F5]"
+                              }`}
+                              title={tiles[pr.tileId].name}
+                            >
+                              {tiles[pr.tileId].name}
+                              {pr.mortgaged
+                                ? " (M)"
+                                : pr.buildingLevel >= 5
+                                  ? ` (${pr.buildingLevel - 4}H)`
+                                  : pr.buildingLevel > 0
+                                    ? ` (${pr.buildingLevel})`
+                                    : ""}
+                            </button>
+                          ))}
+                        </div>
+                      );
+                    })()}
                   </div>
                   {!isOnline && !x.out && room.hostId === id ? (
                     <Button
@@ -864,6 +904,35 @@ export default function Match({
 
         {deskTab === "inspector" && (
         <Card title="District Inspector">
+          {(() => {
+            const myDeeds = g.properties.filter(
+              pr => pr.ownerId === id || pr.coOwnerId === id
+            );
+            if (!myDeeds.length) return null;
+            return (
+              <div className="mb-3 pb-2.5 border-b border-[#1F1F1F]">
+                <div className="text-[10px] uppercase tracking-[0.14em] text-[#8A8A8A] mb-1.5">
+                  Your Properties ({myDeeds.length})
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {myDeeds.map(pr => (
+                    <button
+                      key={pr.tileId}
+                      type="button"
+                      onClick={() => select(pr.tileId)}
+                      className={`!m-0 !px-2 !py-1 !text-[11px] rounded-[4px] border transition-colors ${
+                        t.id === pr.tileId
+                          ? "!border-[#C9A24B] !text-[#C9A24B] !bg-[#C9A24B]/10"
+                          : "!border-[#1F1F1F] !bg-[#121212] !text-[#F5F5F5] hover:!border-[#C9A24B]"
+                      }`}
+                    >
+                      {tiles[pr.tileId].name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
           <select
             aria-label="Inspect district"
             className="w-full"

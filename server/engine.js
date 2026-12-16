@@ -4,7 +4,7 @@ import { tiles, rent, worth, districts } from '../shared/city.js'
 export const DEFAULT_SETTINGS = {
   startingBalance: 20000,
   maxPlayers: 8,
-  turnDurationSec: 60,
+  turnDurationSec: 0,
   taxMultiplier: 1,
   allowLoans: true,
   allowTrading: true,
@@ -44,7 +44,7 @@ function freshStats() {
 
 export function fresh(roomId, players, now, advanced = true, mode = 'FFA', customSettings = {}) {
   const settings = { ...DEFAULT_SETTINGS, ...customSettings }
-  const turnMs = settings.turnDurationSec * 1000
+  const turnMs = settings.turnDurationSec > 0 ? settings.turnDurationSec * 1000 : 365 * 86400000
   const props = tiles
     .filter(t => t.type === 'property')
     .map(t => ({
@@ -212,22 +212,9 @@ function next(g, now) {
       g.winners = live.map(p => p.id)
       return
     }
-    if (g.turnNumber >= 40 * g.players.length) {
-      g.phase = 'ended'
-      const scoreA = live.filter(p => p.team === 'A').reduce((s, p) => s + worth(g, p), 0)
-      const scoreB = live.filter(p => p.team === 'B').reduce((s, p) => s + worth(g, p), 0)
-      if (scoreA === scoreB) {
-        g.winningTeam = null
-        g.winners = live.map(p => p.id)
-      } else {
-        g.winningTeam = scoreA > scoreB ? 'A' : 'B'
-        g.winners = live.filter(p => p.team === g.winningTeam).map(p => p.id)
-      }
-      return
-    }
   } else {
     const minLive = g.players.length > 1 ? 1 : 0
-    if (live.length <= minLive || g.turnNumber >= 40 * g.players.length) {
+    if (live.length <= minLive) {
       g.phase = 'ended'
       const best = live.length ? Math.max(...live.map(p => worth(g, p))) : 0
       g.winners = live.filter(p => worth(g, p) === best).map(p => p.id)
@@ -242,7 +229,7 @@ function next(g, now) {
   g.currentPlayerId = g.players[i].id
   g.turnNumber++
   g.phase = 'waiting'
-  const turnMs = (g.settings?.turnDurationSec || 60) * 1000
+  const turnMs = (g.settings?.turnDurationSec ?? 0) > 0 ? g.settings.turnDurationSec * 1000 : 365 * 86400000
   g.deadline = now + turnMs
   g.card = null
   g.trade = null

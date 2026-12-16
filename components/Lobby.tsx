@@ -532,25 +532,26 @@ export default function Lobby() {
                 </div>
 
                 <div className="settingRow">
-                  <span>Turn timer (sec)</span>
+                  <span>Turn timer (0 = none)</span>
                   {host ? (
                     <Input
-                      key={`turn-${room.settings?.turnDurationSec ?? 60}`}
+                      key={`turn-${room.settings?.turnDurationSec ?? 0}`}
                       type="number"
                       mono
-                      min={15}
+                      min={0}
                       max={180}
                       step={5}
-                      defaultValue={room.settings?.turnDurationSec ?? 60}
+                      defaultValue={room.settings?.turnDurationSec ?? 0}
                       disabled={blocked}
                       className="!w-20 !py-1 !px-2 text-right !text-xs"
                       onBlur={e => {
+                        const raw = Number(e.target.value);
                         const val = Math.min(
                           180,
-                          Math.max(15, Math.round(Number(e.target.value) || 60))
+                          Math.max(0, Math.round(Number.isFinite(raw) ? raw : 0))
                         );
                         e.target.value = String(val);
-                        if (val !== (room.settings?.turnDurationSec ?? 60)) {
+                        if (val !== (room.settings?.turnDurationSec ?? 0)) {
                           request(cb =>
                             getSocket().emit(
                               "settings",
@@ -567,7 +568,9 @@ export default function Lobby() {
                     />
                   ) : (
                     <span className="font-mono tabular-nums text-xs text-[#F5F5F5]">
-                      {room.settings?.turnDurationSec ?? 60}s
+                      {(room.settings?.turnDurationSec ?? 0) === 0
+                        ? "No limit"
+                        : `${room.settings?.turnDurationSec}s`}
                     </span>
                   )}
                 </div>
