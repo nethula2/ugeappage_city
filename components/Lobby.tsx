@@ -124,7 +124,10 @@ export default function Lobby() {
   }, [set]);
 
   function request(send: (callback: Callback) => void, leaving = false) {
-    if (!online || busy) return;
+    if (leaving) {
+      localStorage.removeItem("uge.room");
+    }
+    if (!online || (busy && !leaving)) return;
     set({ busy: true, error: "" });
     const timeout = window.setTimeout(() => {
       set({

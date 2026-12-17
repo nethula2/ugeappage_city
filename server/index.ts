@@ -682,6 +682,13 @@ io.on("connection", socket => {
         return { code, playerId: guestId };
       }
       if(room.status==='FINISHED'){
+        if (!remaining.length) {
+          await db.room.delete({ where: { id: room.id } });
+        } else {
+          await db.membership.delete({
+            where: { roomId_guestId: { roomId: room.id, guestId } }
+          });
+        }
         for(const peer of io.sockets.sockets.values()){
           if(peer.data.code===code&&peer.data.guestId===guestId){
             await peer.leave(code)

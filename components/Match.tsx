@@ -336,7 +336,7 @@ export default function Match({
 
         <RoomChat players={g.players} myId={id} />
 
-        <Card title="Display, Audio & Fairness">
+        <Card title="Display, Audio & Save">
           <div className="flex flex-wrap gap-1.5">
             <button className="pillBtn" onClick={() => quality(!low)}>
               Quality · {low ? "Low" : "High"}
@@ -391,17 +391,6 @@ export default function Match({
               Save
             </button>
           </div>
-          {g.fairness?.commitHash && (
-            <div className="mt-3 pt-2.5 border-t border-[#1F1F1F] text-[10px] font-mono text-[#8A8A8A] break-all">
-              Commit SHA-256: {g.fairness.commitHash.slice(0, 18)}…
-              {g.fairness.lastReveal && (
-                <div className="text-[#2E7D4F] mt-0.5">
-                  Reveal: {g.fairness.lastReveal.roll.join("+")} (
-                  {g.fairness.lastReveal.seed.slice(0, 10)}…)
-                </div>
-              )}
-            </div>
-          )}
         </Card>
       </aside>
 
