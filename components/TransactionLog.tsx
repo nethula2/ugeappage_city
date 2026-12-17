@@ -41,20 +41,20 @@ function parseLogEntry(raw: string): ParsedEntry {
     return { turn, body, kind: "warn", accent: "#B3261E", category: "cash", delta };
   }
   if (lower.includes("trade") || lower.includes("accepted") || lower.includes("rejected") || lower.includes("sent ")) {
-    return { turn, body, kind: "trade", accent: "#C9A24B", category: "deals", delta };
+    return { turn, body, kind: "trade", accent: "#abeb17", category: "deals", delta };
   }
   if (lower.includes("bought") || lower.includes("build") || lower.includes("sold a level")) {
     return { turn, body, kind: "build", accent: "#2E7D4F", category: "deals", delta };
   }
   if (lower.includes("mortgage") || lower.includes("redeem") || lower.includes("loan")) {
-    return { turn, body, kind: "mortgage", accent: "#C9A24B", category: "cash", delta };
+    return { turn, body, kind: "mortgage", accent: "#abeb17", category: "cash", delta };
   }
   if (lower.includes("→") || lower.includes("+") || lower.includes("−")) {
     return {
       turn,
       body,
       kind: "cash",
-      accent: delta?.positive ? "#2E7D4F" : "#C9A24B",
+      accent: delta?.positive ? "#2E7D4F" : "#abeb17",
       category: "cash",
       delta
     };
@@ -105,7 +105,7 @@ export default function TransactionLog({ log }: { log: string[] }) {
     <Card
       title={
         <span className="inline-flex items-center gap-2">
-          <ScrollText className="h-3.5 w-3.5 text-[#C9A24B]" strokeWidth={1.75} />
+          <ScrollText className="h-3.5 w-3.5 text-[#abeb17]" strokeWidth={1.75} />
           Ledger
         </span>
       }
@@ -125,7 +125,7 @@ export default function TransactionLog({ log }: { log: string[] }) {
               onClick={() => setFilter(f.id)}
               className={`!m-0 !px-2.5 !py-1 !text-[11px] !rounded-[6px] border transition-colors duration-150 ${
                 active
-                  ? "!bg-[#C9A24B] !border-[#C9A24B] !text-black font-semibold"
+                  ? "!bg-[#abeb17] !border-[#abeb17] !text-black font-semibold"
                   : "!bg-[#121212] !border-[#1F1F1F] !text-[#8A8A8A] hover:!text-[#F5F5F5]"
               }`}
             >
@@ -158,7 +158,7 @@ export default function TransactionLog({ log }: { log: string[] }) {
                     <span
                       className="font-mono tabular-nums text-[11px] font-semibold"
                       style={{
-                        color: item.delta.positive ? "#2E7D4F" : "#C9A24B"
+                        color: item.delta.positive ? "#2E7D4F" : "#abeb17"
                       }}
                     >
                       {item.delta.text}

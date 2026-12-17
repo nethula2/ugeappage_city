@@ -1,14 +1,14 @@
 export const THEME = {
   colors: {
     bg: "#000000",
-    surface: "#0A0A0A",
+    surface: "#0d0c0c",
     raised: "#121212",
     border: "#1F1F1F",
     borderSubtle: "#2A2A2A",
     textPrimary: "#F5F5F5",
     textSecondary: "#8A8A8A",
     textMuted: "#555555",
-    gold: "#C9A24B",
+    gold: "#abeb17",
     goldHover: "#D6B25E",
     danger: "#B3261E",
     success: "#2E7D4F",

@@ -14,7 +14,9 @@ import {
   Save,
   Volume2,
   VolumeX,
-  UserMinus
+  UserMinus,
+  X,
+  ArrowLeftRight
 } from "lucide-react";
 import { getSocket } from "../lib/socket";
 import { tiles, worth } from "../shared/city.js";
@@ -49,7 +51,7 @@ function TurnTimer({ deadline, offset }: { deadline: number; offset: number }) {
     );
   }
   return (
-    <span className="font-mono tabular-nums text-[#C9A24B] font-semibold">
+    <span className="font-mono tabular-nums text-[#abeb17] font-semibold">
       {seconds}s
     </span>
   );
@@ -72,7 +74,15 @@ export default function Match({
   const [error, warn] = useState("");
   const [copied, setCopied] = useState(false);
   const [loanInput, setLoanInput] = useState("200");
-  const [deskTab, setDeskTab] = useState<"inspector" | "bank" | "ledger">("inspector");
+  const [depositInput, setDepositInput] = useState("200");
+  const [deskTab, setDeskTab] = useState<"bank" | "ledger">("bank");
+  const [inspectorOpen, setInspectorOpen] = useState(false);
+  const [tradeOpen, setTradeOpen] = useState(false);
+  const [tradeTarget, setTradeTarget] = useState("");
+  const [offerCash, setOfferCash] = useState("0");
+  const [reqCash, setReqCash] = useState("0");
+  const [offerProps, setOfferProps] = useState<number[]>([]);
+  const [reqProps, setReqProps] = useState<number[]>([]);
   const audio = useRef<AudioContext | null>(null);
   const [sound, toggle] = useState(false);
 
@@ -109,8 +119,20 @@ export default function Match({
 
   function handleSelectTile(tileId: number) {
     select(tileId);
-    if (tileId >= 0) setDeskTab("inspector");
+    if (tileId >= 0) setInspectorOpen(true);
   }
+
+  useEffect(() => {
+    if (!inspectorOpen && !tradeOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setInspectorOpen(false);
+        setTradeOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [inspectorOpen, tradeOpen]);
 
   useEffect(() => {
     const ctx = audio.current;
@@ -214,7 +236,7 @@ export default function Match({
                     · {x.out ? "Eliminated" : "Net Worth "}
                   </span>
                   {!x.out && (
-                    <span className="font-mono tabular-nums text-[#C9A24B]">
+                    <span className="font-mono tabular-nums text-[#abeb17]">
                       {cash(worth(g, x))}
                     </span>
                   )}
@@ -254,7 +276,7 @@ export default function Match({
                   </span>
                   <span>
                     Credit:{" "}
-                    <b className="font-mono tabular-nums text-[#C9A24B]">
+                    <b className="font-mono tabular-nums text-[#abeb17]">
                       {x.creditScore || 650}
                     </b>
                   </span>
@@ -278,7 +300,7 @@ export default function Match({
         <Card
           title="Room Invitation"
           action={
-            <span className="font-mono tabular-nums text-xs font-semibold text-[#C9A24B]">
+            <span className="font-mono tabular-nums text-xs font-semibold text-[#abeb17]">
               {room.code}
             </span>
           }
@@ -331,7 +353,7 @@ export default function Match({
               }}
             >
               {sound ? (
-                <Volume2 className="h-3 w-3 text-[#C9A24B]" strokeWidth={1.75} />
+                <Volume2 className="h-3 w-3 text-[#abeb17]" strokeWidth={1.75} />
               ) : (
                 <VolumeX className="h-3 w-3" strokeWidth={1.75} />
               )}
@@ -342,7 +364,7 @@ export default function Match({
               onClick={() => send("vote_pause")}
             >
               {g.paused ? (
-                <Play className="h-3 w-3 text-[#C9A24B]" strokeWidth={1.75} />
+                <Play className="h-3 w-3 text-[#abeb17]" strokeWidth={1.75} />
               ) : (
                 <Pause className="h-3 w-3" strokeWidth={1.75} />
               )}
@@ -383,12 +405,12 @@ export default function Match({
         </Card>
       </aside>
 
-      {/* Center Stage: 3D Board + Action Bar */}
+      {/* Center Stage: Full-Height 3D Board + Floating Turn Action Pop-up */}
       <section className="space-y-3">
-        <div className="relative h-[56vh] lg:h-[72vh] overflow-hidden rounded-[8px] border border-[#1F1F1F] bg-black">
+        <div className="relative h-[62vh] lg:h-[calc(100vh-145px)] min-h-[460px] overflow-hidden rounded-[8px] border border-[#1F1F1F] bg-black">
           <Board {...{ g, selected, select: handleSelectTile, low, still, offset }} />
           <div className="pointer-events-none absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="pointer-events-auto rounded-[6px] bg-[#0A0A0A] px-3 py-1.5 border border-[#1F1F1F] text-xs flex items-center gap-2">
+            <div className="pointer-events-auto rounded-[6px] bg-[#0d0c0c] px-3 py-1.5 border border-[#1F1F1F] text-xs flex items-center gap-2">
               <span
                 className="w-2 h-2 rounded-full"
                 style={{ background: p.color }}
@@ -400,108 +422,163 @@ export default function Match({
               <span className="text-[#555555]">·</span>
               <TurnTimer deadline={g.deadline} offset={offset} />
             </div>
-            {g.diceResult && (
-              <div className="pointer-events-auto rounded-[6px] bg-[#0A0A0A] px-3 py-1.5 border border-[#1F1F1F] font-mono tabular-nums text-xs font-semibold text-[#F5F5F5] flex items-center gap-1.5">
-                <Dices className="h-3.5 w-3.5 text-[#C9A24B]" strokeWidth={1.75} />
-                {g.diceResult.join(" + ")} = {g.diceResult[0] + g.diceResult[1]}
-                {g.diceResult[0] === g.diceResult[1] ? " · DOUBLES" : ""}
-              </div>
-            )}
           </div>
-        </div>
 
-        {/* Action Bar */}
-        <Card className="flex flex-wrap items-center gap-2 !p-3">
-          <Button
-            variant="primary"
-            size="sm"
-            disabled={!my || g.phase !== "waiting"}
-            onClick={() => send("roll")}
-          >
-            <Dices className="h-3.5 w-3.5" strokeWidth={1.75} />
-            Roll Dice
-          </Button>
-          {g.phase === "buying" && (
-            <>
-              <Button
-                variant="primary"
-                size="sm"
-                disabled={!my}
-                onClick={() => send("buy", { tile: p.position })}
-              >
-                Acquire {tiles[p.position].name} ·{" "}
-                <span className="font-mono tabular-nums">
-                  {cash(tiles[p.position].price)}
-                </span>
-              </Button>
-              {g.settings?.allowAuctions !== false &&
-                g.players.filter(x => !x.out).length > 1 && (
+          {/* Big Floating Turn Action Pop-up when it's our turn (or active auction) */}
+          {((my && ["waiting", "buying", "building"].includes(g.phase)) ||
+            (g.phase === "auction" && g.auction)) && (
+            <div className="pointer-events-auto absolute bottom-14 left-1/2 -translate-x-1/2 z-30 flex flex-wrap sm:flex-nowrap items-center justify-center gap-2.5 max-w-[94%]">
+              {my && g.phase === "waiting" && (
+                <Button
+                  variant="primary"
+                  hint="Roll two dice to move your token around the city."
+                  onClick={() => send("roll")}
+                  className="!border-0 !px-8 !py-4 !text-base !min-h-[50px] shadow-2xl"
+                >
+                  <Dices className="h-5 w-5" strokeWidth={2} />
+                  Roll Dice
+                </Button>
+              )}
+              {my && g.phase === "buying" && (
+                <>
+                  <Button
+                    variant="primary"
+                    hint="Purchase this property deed at its listed price."
+                    onClick={() => send("buy", { tile: p.position })}
+                    className="!border-0 !px-6 !py-3.5 !text-sm sm:!text-base !min-h-[48px] shadow-2xl"
+                  >
+                    Acquire {tiles[p.position].name} ·{" "}
+                    <span className="font-mono tabular-nums">
+                      {cash(tiles[p.position].price)}
+                    </span>
+                  </Button>
+                  {g.settings?.allowAuctions !== false &&
+                    g.players.filter(x => !x.out).length > 1 && (
+                      <Button
+                        variant="secondary"
+                        hint="Skip buying and open a live bidding auction."
+                        onClick={() => send("start_auction")}
+                        className="!border-0 !bg-[#121212]/90 backdrop-blur-md !px-5 !py-3.5 !text-sm !min-h-[48px] shadow-2xl"
+                      >
+                        <Gavel className="h-4 w-4" strokeWidth={1.75} />
+                        Auction
+                      </Button>
+                    )}
+                </>
+              )}
+              {g.phase === "auction" && g.auction && (
+                <div className="flex flex-wrap items-center justify-center gap-2.5 rounded-[8px] bg-[#0d0c0c]/80 backdrop-blur-xl px-4 py-2.5 shadow-2xl">
+                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#abeb17]">
+                    <Gavel className="h-4 w-4" strokeWidth={1.75} />
+                    {tiles[g.auction.tileId].name}:{" "}
+                    <span className="font-mono tabular-nums">
+                      Rs. {g.auction.highestBid}
+                    </span>{" "}
+                    ({name(g.auction.highestBidderId)})
+                  </span>
+                  <Button
+                    variant="primary"
+                    hint="Increase the current auction bid by Rs. 10."
+                    disabled={me.out || me.balance < g.auction.highestBid + 10}
+                    onClick={() =>
+                      send("bid", { amount: g.auction!.highestBid + 10 })
+                    }
+                    className="!border-0 !px-5 !py-3 !text-sm"
+                  >
+                    Bid +10
+                  </Button>
+                  <Button
+                    variant="primary"
+                    hint="Increase the current auction bid by Rs. 50."
+                    disabled={me.out || me.balance < g.auction.highestBid + 50}
+                    onClick={() =>
+                      send("bid", { amount: g.auction!.highestBid + 50 })
+                    }
+                    className="!border-0 !px-5 !py-3 !text-sm"
+                  >
+                    Bid +50
+                  </Button>
                   <Button
                     variant="secondary"
-                    size="sm"
-                    disabled={!my}
-                    onClick={() => send("start_auction")}
+                    hint="Withdraw from bidding on this property."
+                    disabled={me.out || g.auction.highestBidderId === id}
+                    onClick={() => send("pass_bid")}
+                    className="!border-0 !bg-[#1A1A1A]/90 !px-5 !py-3 !text-sm"
                   >
-                    <Gavel className="h-3.5 w-3.5" strokeWidth={1.75} />
-                    Auction
+                    Pass
                   </Button>
-                )}
-            </>
+                </div>
+              )}
+              {my && ["building", "buying"].includes(g.phase) && (
+                <Button
+                  variant={g.phase === "building" ? "primary" : "secondary"}
+                  hint="Finish your turn and pass dice control to the next player."
+                  onClick={() => send("end")}
+                  className={`!border-0 !px-7 !py-3.5 !text-base !min-h-[48px] shadow-2xl ${
+                    g.phase === "building" ? "" : "!bg-[#121212]/90 backdrop-blur-md"
+                  }`}
+                >
+                  End Turn
+                </Button>
+              )}
+            </div>
           )}
-          {g.phase === "auction" && g.auction && (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C9A24B]">
-                <Gavel className="h-3.5 w-3.5" strokeWidth={1.75} />
-                {tiles[g.auction.tileId].name}:{" "}
-                <span className="font-mono tabular-nums">
-                  Rs. {g.auction.highestBid}
-                </span>{" "}
-                ({name(g.auction.highestBidderId)})
+        </div>
+
+        {/* Slim Status Bar */}
+        <Card className="flex flex-wrap items-center justify-between gap-2 !px-3.5 !py-2.5">
+          <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.12em] text-[#8A8A8A]">
+            <span>
+              Turn{" "}
+              <span className="font-mono tabular-nums text-[#F5F5F5]">
+                {g.turnNumber}
               </span>
+            </span>
+            <span>·</span>
+            <span className={my ? "text-[#abeb17] font-semibold" : ""}>
+              {my ? "Your Turn" : `Awaiting ${p.name}`}
+            </span>
+            {reply && (
               <Button
                 variant="primary"
                 size="sm"
-                disabled={me.out || me.balance < g.auction.highestBid + 10}
-                onClick={() =>
-                  send("bid", { amount: g.auction!.highestBid + 10 })
-                }
+                onClick={() => setTradeOpen(true)}
+                className="ml-2"
               >
-                Bid +10
+                <ArrowLeftRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                Incoming Trade Offer
               </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                disabled={me.out || me.balance < g.auction.highestBid + 50}
-                onClick={() =>
-                  send("bid", { amount: g.auction!.highestBid + 50 })
-                }
-              >
-                Bid +50
-              </Button>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            {g.advanced && g.players.filter(x => !x.out && x.id !== id).length > 0 && (
               <Button
                 variant="secondary"
                 size="sm"
-                disabled={me.out || g.auction.highestBidderId === id}
-                onClick={() => send("pass_bid")}
+                hint="Open the simplified trade negotiator to swap cash & properties."
+                disabled={!my || g.phase !== "building"}
+                onClick={() => {
+                  const firstOther = g.players.find(x => !x.out && x.id !== id);
+                  if (firstOther && !tradeTarget) setTradeTarget(firstOther.id);
+                  setOfferProps([]);
+                  setReqProps([]);
+                  setOfferCash("0");
+                  setReqCash("0");
+                  setTradeOpen(true);
+                }}
               >
-                Pass
+                <ArrowLeftRight className="h-3.5 w-3.5" strokeWidth={1.75} />
+                Trade
               </Button>
-            </div>
-          )}
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={!my || !["building", "buying"].includes(g.phase)}
-            onClick={() => send("end")}
-          >
-            End Turn
-          </Button>
-          <span className="ml-auto text-[11px] uppercase tracking-[0.12em] text-[#8A8A8A]">
-            Turn <span className="font-mono tabular-nums text-[#F5F5F5]">{g.turnNumber}</span> ·{" "}
-            <span className={my ? "text-[#C9A24B] font-semibold" : ""}>
-              {my ? "Your Turn" : `Awaiting ${p.name}`}
-            </span>
-          </span>
+            )}
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setInspectorOpen(true)}
+            >
+              Inspect {t.name}
+            </Button>
+          </div>
         </Card>
 
         {error && (
@@ -514,11 +591,11 @@ export default function Match({
           <div
             key={g.turnNumber}
             className={
-              "rounded-[8px] border border-[#C9A24B]/50 bg-[#121212] p-3.5 " +
+              "rounded-[8px] border border-[#abeb17]/50 bg-[#121212] p-3.5 " +
               (still ? "" : "deal")
             }
           >
-            <div className="text-[10px] uppercase tracking-[0.18em] text-[#C9A24B] font-semibold">
+            <div className="text-[10px] uppercase tracking-[0.18em] text-[#abeb17] font-semibold">
               City Dispatch
             </div>
             <div className="font-display text-base font-semibold text-[#F5F5F5] mt-0.5">
@@ -529,8 +606,18 @@ export default function Match({
         )}
       </section>
 
-      {/* Right Sidebar: Players + Bank + Inspector + Ledger */}
+      {/* Right Sidebar: Leave + Players + Bank + Inspector + Ledger */}
       <aside className="space-y-4">
+        <Button
+          variant="danger"
+          size="sm"
+          className="w-full"
+          onClick={leave}
+        >
+          <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
+          Leave Match
+        </Button>
+
         <Card
           title="Principals"
           action={
@@ -557,9 +644,9 @@ export default function Match({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 truncate text-xs font-semibold text-[#F5F5F5]">
                       {isTurn && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#C9A24B]" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#abeb17]" />
                       )}
-                      <span className={isTurn ? "text-[#C9A24B]" : ""}>
+                      <span className={isTurn ? "text-[#abeb17]" : ""}>
                         {x.name}
                       </span>
                       {x.id === id && (
@@ -574,7 +661,7 @@ export default function Match({
                       {x.out ? (
                         <span className="text-[#B3261E]">OUT</span>
                       ) : (
-                        <span className="font-mono tabular-nums text-[#C9A24B]">
+                        <span className="font-mono tabular-nums text-[#abeb17]">
                           {cash(x.balance)}
                         </span>
                       )}
@@ -600,7 +687,7 @@ export default function Match({
                               onClick={() => handleSelectTile(pr.tileId)}
                               className={`!m-0 !px-1.5 !py-0.5 !text-[10px] rounded-[4px] border transition-colors ${
                                 selected === pr.tileId
-                                  ? "!border-[#C9A24B] !text-[#C9A24B] !bg-[#C9A24B]/10"
+                                  ? "!border-[#abeb17] !text-[#abeb17] !bg-[#abeb17]/10"
                                   : "!border-[#1F1F1F] !bg-[#121212] !text-[#8A8A8A] hover:!text-[#F5F5F5]"
                               }`}
                               title={tiles[pr.tileId].name}
@@ -651,11 +738,10 @@ export default function Match({
           </div>
         </Card>
 
-        {/* Organized 3-Tab Desk: Inspector | Bank | Ledger */}
-        <div className="grid grid-cols-3 gap-1 rounded-[8px] border border-[#1F1F1F] bg-[#0A0A0A] p-1">
+        {/* Organized 2-Tab Desk: Bank | Ledger */}
+        <div className="grid grid-cols-2 gap-1 rounded-[8px] border border-[#1F1F1F] bg-[#0d0c0c] p-1">
           {(
             [
-              { id: "inspector", label: "Inspector" },
               {
                 id: "bank",
                 label: (me.loan || 0) > 0 ? `Bank (${me.loanRoundsLeft ?? 2}r)` : "Bank"
@@ -669,7 +755,7 @@ export default function Match({
               onClick={() => setDeskTab(tab.id)}
               className={`rounded-[6px] py-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] transition-colors ${
                 deskTab === tab.id
-                  ? "bg-[#C9A24B] text-black"
+                  ? "bg-[#abeb17] text-black"
                   : "text-[#8A8A8A] hover:text-[#F5F5F5]"
               }`}
             >
@@ -682,7 +768,7 @@ export default function Match({
         <Card
           title={
             <span className="inline-flex items-center gap-2">
-              <Landmark className="h-3.5 w-3.5 text-[#C9A24B]" strokeWidth={1.75} />
+              <Landmark className="h-3.5 w-3.5 text-[#abeb17]" strokeWidth={1.75} />
               UGE Reserve & Credit
             </span>
           }
@@ -696,7 +782,7 @@ export default function Match({
         >
           <p className="text-[11px] text-[#8A8A8A] mb-2.5">
             Active Loan:{" "}
-            <b className="font-mono tabular-nums text-[#C9A24B]">
+            <b className="font-mono tabular-nums text-[#abeb17]">
               Rs. {me.loan || 0}
             </b>{" "}
             <span className="text-[#555555]">
@@ -725,6 +811,7 @@ export default function Match({
               <Button
                 variant="primary"
                 size="sm"
+                hint="Borrow the typed amount from UGE Bank (10% interest, due within 2 rounds)."
                 disabled={
                   !manage ||
                   g.settings?.allowLoans === false ||
@@ -743,6 +830,7 @@ export default function Match({
                 <Button
                   variant="secondary"
                   size="sm"
+                  hint="Repay the typed principal + 10% interest and boost your credit score."
                   disabled={
                     !manage ||
                     !Number.isFinite(Number(loanInput)) ||
@@ -765,6 +853,7 @@ export default function Match({
               <Button
                 variant="secondary"
                 size="sm"
+                hint="Quick-borrow Rs. 200 (10% interest, 2-round deadline)."
                 disabled={
                   !manage ||
                   g.settings?.allowLoans === false ||
@@ -778,6 +867,7 @@ export default function Match({
               <Button
                 variant="secondary"
                 size="sm"
+                hint="Quick-borrow Rs. 500 (10% interest, 2-round deadline)."
                 disabled={
                   !manage ||
                   g.settings?.allowLoans === false ||
@@ -827,23 +917,62 @@ export default function Match({
               )}
             </div>
 
-            <div className="pt-2 border-t border-[#1F1F1F] grid grid-cols-2 gap-2">
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={!manage || me.balance < 200}
-                onClick={() => send("open_deposit", { amount: 200 })}
-              >
-                Deposit Rs. 200 (+15%)
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                disabled={!manage || me.balance < 200}
-                onClick={() => send("invest_city", { district: t.district })}
-              >
-                Bond ({t.district})
-              </Button>
+            <div className="pt-2 border-t border-[#1F1F1F] space-y-2">
+              {(() => {
+                const myDeposits = (g.deposits || []).filter(
+                  d => d.playerId === id
+                );
+                const totalDep = myDeposits.reduce(
+                  (s, d) => s + d.principal,
+                  0
+                );
+                return (
+                  <div className="flex items-center justify-between text-[11px] text-[#8A8A8A]">
+                    <span>
+                      Deposits:{" "}
+                      <b className="font-mono tabular-nums text-[#abeb17]">
+                        Rs. {totalDep.toLocaleString()}
+                      </b>
+                    </span>
+                    {myDeposits.length > 0 && (
+                      <span className="font-mono tabular-nums text-[10px] text-[#8A8A8A]">
+                        Next matures T{Math.min(...myDeposits.map(d => d.maturesAtTurn))}
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
+              <div className="flex items-center gap-2">
+                <Input
+                  type="number"
+                  mono
+                  min={50}
+                  max={me.balance}
+                  step={50}
+                  value={depositInput}
+                  onChange={e => setDepositInput(e.target.value)}
+                  aria-label="Custom deposit amount"
+                  className="flex-1 !py-1.5 !px-2.5 !text-xs"
+                />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  hint="Lock the typed amount for 5 turns and earn +15% return at maturity."
+                  disabled={
+                    !manage ||
+                    !Number.isFinite(Number(depositInput)) ||
+                    Number(depositInput) < 50 ||
+                    me.balance < Math.floor(Number(depositInput))
+                  }
+                  onClick={() =>
+                    send("open_deposit", {
+                      amount: Math.floor(Number(depositInput))
+                    })
+                  }
+                >
+                  Deposit (+15%)
+                </Button>
+              </div>
             </div>
           </div>
           {(g.p2pLoans || [])
@@ -855,7 +984,7 @@ export default function Match({
               >
                 <span>
                   {name(l.lenderId)} offers{" "}
-                  <span className="font-mono tabular-nums text-[#C9A24B]">
+                  <span className="font-mono tabular-nums text-[#abeb17]">
                     Rs. {l.principal}
                   </span>{" "}
                   (repay Rs. {l.repayAmount})
@@ -887,7 +1016,7 @@ export default function Match({
               >
                 <span>
                   Owe {name(l.lenderId)}{" "}
-                  <span className="font-mono tabular-nums text-[#C9A24B]">
+                  <span className="font-mono tabular-nums text-[#abeb17]">
                     Rs. {l.repayAmount}
                   </span>
                 </span>
@@ -902,8 +1031,33 @@ export default function Match({
         </Card>
         )}
 
-        {deskTab === "inspector" && (
-        <Card title="District Inspector">
+        {deskTab === "ledger" && <TransactionLog log={g.log} />}
+      </aside>
+
+      {/* District Inspector Glassy Pop-up Modal */}
+      {inspectorOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          onClick={() => setInspectorOpen(false)}
+        >
+          <div
+            className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-[10px]"
+            onClick={e => e.stopPropagation()}
+          >
+            <Card
+              title="District Inspector"
+              className="!bg-[#0d0c0c]/75 backdrop-blur-xl !border-white/15 shadow-[0_24px_80px_rgba(0,0,0,0.85)]"
+              action={
+                <button
+                  type="button"
+                  onClick={() => setInspectorOpen(false)}
+                  aria-label="Close inspector"
+                  className="!m-0 !p-1 text-[#8A8A8A] hover:text-[#F5F5F5]"
+                >
+                  <X className="h-4 w-4" strokeWidth={1.75} />
+                </button>
+              }
+            >
           {(() => {
             const myDeeds = g.properties.filter(
               pr => pr.ownerId === id || pr.coOwnerId === id
@@ -922,8 +1076,8 @@ export default function Match({
                       onClick={() => select(pr.tileId)}
                       className={`!m-0 !px-2 !py-1 !text-[11px] rounded-[4px] border transition-colors ${
                         t.id === pr.tileId
-                          ? "!border-[#C9A24B] !text-[#C9A24B] !bg-[#C9A24B]/10"
-                          : "!border-[#1F1F1F] !bg-[#121212] !text-[#F5F5F5] hover:!border-[#C9A24B]"
+                          ? "!border-[#abeb17] !text-[#abeb17] !bg-[#abeb17]/10"
+                          : "!border-[#1F1F1F] !bg-[#121212] !text-[#F5F5F5] hover:!border-[#abeb17]"
                       }`}
                     >
                       {tiles[pr.tileId].name}
@@ -958,6 +1112,11 @@ export default function Match({
               <Button
                 variant="secondary"
                 size="sm"
+                hint={
+                  a.mortgaged
+                    ? "Pay 55% of deed price to restore rent collection."
+                    : "Mortgage for 50% cash (no rent collected while mortgaged)."
+                }
                 disabled={!manage}
                 onClick={() =>
                   send(a.mortgaged ? "redeem" : "mortgage", { tile: t.id })
@@ -971,6 +1130,7 @@ export default function Match({
                 <Button
                   variant="primary"
                   size="sm"
+                  hint="Requires full district ownership. 4 houses = 1 hotel; unlimited hotels."
                   disabled={
                     !manage ||
                     me.balance < t.upgradeCost ||
@@ -990,11 +1150,12 @@ export default function Match({
               <Button
                 variant="secondary"
                 size="sm"
+                hint="Protects against forced mortgage & halves repair costs for 8 turns."
                 className="col-span-2"
                 disabled={!manage || me.balance < 25}
                 onClick={() => send("insure_property", { tile: t.id })}
               >
-                <ShieldCheck className="h-3.5 w-3.5 text-[#C9A24B]" strokeWidth={1.75} />
+                <ShieldCheck className="h-3.5 w-3.5 text-[#abeb17]" strokeWidth={1.75} />
                 {(a.insuredUntilTurn || 0) >= g.turnNumber
                   ? "Property Insured"
                   : "Insure Property · Rs. 25"}
@@ -1002,105 +1163,271 @@ export default function Match({
             </div>
           )}
 
-          {trade && g.phase === "trading" && (
-            <div className="my-3 p-3 rounded-[6px] bg-[#121212] border border-[#1F1F1F] text-xs">
-              Pending · {name(trade.fromPlayerId)} gives{" "}
-              <span className="font-mono tabular-nums text-[#C9A24B]">
-                Rs. {trade.offeredCash}
-              </span>{" "}
-              {trade.offeredProperties.map(i => tiles[i].name).join(", ")} for{" "}
-              {name(trade.toPlayerId)}’s{" "}
-              <span className="font-mono tabular-nums text-[#C9A24B]">
-                Rs. {trade.requestedCash}
-              </span>{" "}
-              {trade.requestedProperties.map(i => tiles[i].name).join(", ")}
-              {reply && (
-                <div className="mt-2 flex gap-2">
-                  <button onClick={() => send("accept")}>Confirm</button>
-                  <button onClick={() => send("reject")}>Reject</button>
-                </div>
-              )}
-            </div>
-          )}
+            </Card>
+          </div>
+        </div>
+      )}
 
-          {g.advanced && ((my && g.phase === "building") || reply) && (
-            <details key={g.revision} className="mt-3">
-              <summary>{reply ? "Counteroffer" : "Negotiate Trade"}</summary>
-              {g.players
-                .filter(
-                  q =>
-                    !q.out &&
-                    q.id !== id &&
-                    (!reply || trade?.fromPlayerId === q.id)
-                )
-                .map(q => (
-                  <form
-                    key={q.id}
-                    className="mt-2 space-y-2 text-xs"
-                    onSubmit={e => {
-                      e.preventDefault();
-                      const f = new FormData(e.currentTarget);
-                      send("offer", {
-                        target: q.id,
-                        give: Number(f.get("give")),
-                        take: Number(f.get("take")),
-                        send: f.getAll("send").map(Number),
-                        receive: f.getAll("receive").map(Number)
-                      });
-                    }}
-                  >
-                    <b className="text-[#C9A24B]">Trade with {q.name}</b>
-                    {[me, q].map((who, j) => (
-                      <div key={who.id} className="space-y-1">
-                        <div className="text-[10px] uppercase tracking-[0.12em] text-[#8A8A8A]">
-                          {j ? "Request" : "Offer"} Rs.
-                        </div>
-                        <Input
-                          type="number"
-                          mono
-                          min={0}
-                          max={who.balance}
-                          name={j ? "take" : "give"}
-                          defaultValue={0}
-                          className="!py-1 !text-xs"
-                        />
-                        {who.properties.map(i => (
-                          <label
-                            key={i}
-                            className="!flex !items-center !gap-1.5 !mt-1 !normal-case !tracking-normal !text-[#F5F5F5]"
-                          >
-                            <input
-                              type="checkbox"
-                              name={j ? "receive" : "send"}
-                              value={i}
-                            />
-                            {tiles[i].name}
-                          </label>
-                        ))}
-                      </div>
-                    ))}
-                    <Button type="submit" variant="primary" size="sm" className="w-full">
-                      Confirm & Send
-                    </Button>
-                  </form>
-                ))}
-            </details>
-          )}
-        </Card>
-        )}
-
-        {deskTab === "ledger" && <TransactionLog log={g.log} />}
-
-        <Button
-          variant="danger"
-          size="sm"
-          className="w-full"
-          onClick={leave}
+      {/* Simplified Glassy Trade Negotiator Pop-up Modal */}
+      {(tradeOpen || reply) && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+          onClick={() => setTradeOpen(false)}
         >
-          <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
-          Leave Match
-        </Button>
-      </aside>
+          <div
+            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-[10px]"
+            onClick={e => e.stopPropagation()}
+          >
+            <Card
+              title={
+                <span className="inline-flex items-center gap-2">
+                  <ArrowLeftRight className="h-3.5 w-3.5 text-[#abeb17]" strokeWidth={1.75} />
+                  {reply ? "Incoming Trade Offer" : "Negotiate Trade"}
+                </span>
+              }
+              className="!bg-[#0d0c0c]/80 backdrop-blur-xl !border-white/15 shadow-[0_24px_80px_rgba(0,0,0,0.85)]"
+              action={
+                <button
+                  type="button"
+                  onClick={() => setTradeOpen(false)}
+                  aria-label="Close trade"
+                  className="!m-0 !p-1 text-[#8A8A8A] hover:text-[#F5F5F5]"
+                >
+                  <X className="h-4 w-4" strokeWidth={1.75} />
+                </button>
+              }
+            >
+              {reply && trade ? (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-3 text-xs">
+                    <div className="rounded-[6px] border border-[#1F1F1F] bg-[#121212] p-3 space-y-1.5">
+                      <div className="text-[10px] uppercase tracking-[0.12em] text-[#8A8A8A]">
+                        {name(trade.fromPlayerId)} Offers
+                      </div>
+                      <div className="font-mono tabular-nums text-sm font-semibold text-[#abeb17]">
+                        Rs. {trade.offeredCash.toLocaleString()}
+                      </div>
+                      {trade.offeredProperties.length > 0 && (
+                        <div className="flex flex-wrap gap-1 pt-1">
+                          {trade.offeredProperties.map(i => (
+                            <Badge key={i} tone="neutral">
+                              {tiles[i].name}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div className="rounded-[6px] border border-[#1F1F1F] bg-[#121212] p-3 space-y-1.5">
+                      <div className="text-[10px] uppercase tracking-[0.12em] text-[#8A8A8A]">
+                        Requests From You
+                      </div>
+                      <div className="font-mono tabular-nums text-sm font-semibold text-[#F5F5F5]">
+                        Rs. {trade.requestedCash.toLocaleString()}
+                      </div>
+                      {trade.requestedProperties.length > 0 && (
+                        <div className="flex flex-wrap gap-1 pt-1">
+                          {trade.requestedProperties.map(i => (
+                            <Badge key={i} tone="neutral">
+                              {tiles[i].name}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      variant="primary"
+                      onClick={() => {
+                        send("accept");
+                        setTradeOpen(false);
+                      }}
+                    >
+                      Accept Trade
+                    </Button>
+                    <Button
+                      variant="danger"
+                      onClick={() => {
+                        send("reject");
+                        setTradeOpen(false);
+                      }}
+                    >
+                      Decline
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                (() => {
+                  const partners = g.players.filter(q => !q.out && q.id !== id);
+                  const partner =
+                    partners.find(q => q.id === tradeTarget) || partners[0];
+                  if (!partner) {
+                    return (
+                      <p className="text-xs text-[#8A8A8A]">
+                        No other active players available to trade with.
+                      </p>
+                    );
+                  }
+                  const myDeeds = g.properties.filter(
+                    pr => pr.ownerId === id && !pr.coOwnerId
+                  );
+                  const theirDeeds = g.properties.filter(
+                    pr => pr.ownerId === partner.id && !pr.coOwnerId
+                  );
+                  const toggleProp = (
+                    list: number[],
+                    setter: (v: number[]) => void,
+                    tileId: number
+                  ) => {
+                    setter(
+                      list.includes(tileId)
+                        ? list.filter(x => x !== tileId)
+                        : [...list, tileId]
+                    );
+                  };
+                  return (
+                    <div className="space-y-4">
+                      <div>
+                        <label className="mt-0">Trade Partner</label>
+                        <select
+                          aria-label="Trade partner"
+                          className="w-full"
+                          value={partner.id}
+                          onChange={e => {
+                            setTradeTarget(e.target.value);
+                            setReqProps([]);
+                          }}
+                        >
+                          {partners.map(q => (
+                            <option key={q.id} value={q.id}>
+                              {q.name} (Rs. {q.balance.toLocaleString()})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="rounded-[6px] border border-[#1F1F1F] bg-[#121212]/80 p-3 space-y-2">
+                          <div className="text-[10px] uppercase tracking-[0.14em] text-[#abeb17] font-semibold">
+                            You Give
+                          </div>
+                          <Input
+                            type="number"
+                            mono
+                            min={0}
+                            max={me.balance}
+                            step={50}
+                            value={offerCash}
+                            onChange={e => setOfferCash(e.target.value)}
+                            placeholder="Cash (Rs.)"
+                            className="!py-1.5 !text-xs"
+                          />
+                          <div className="flex flex-wrap gap-1 max-h-32 overflow-y-auto">
+                            {myDeeds.length === 0 ? (
+                              <span className="text-[11px] text-[#555555]">
+                                No deeds
+                              </span>
+                            ) : (
+                              myDeeds.map(pr => {
+                                const on = offerProps.includes(pr.tileId);
+                                return (
+                                  <button
+                                    key={pr.tileId}
+                                    type="button"
+                                    onClick={() =>
+                                      toggleProp(
+                                        offerProps,
+                                        setOfferProps,
+                                        pr.tileId
+                                      )
+                                    }
+                                    className={`!m-0 !px-2 !py-1 !text-[11px] rounded-[4px] border transition-colors ${
+                                      on
+                                        ? "!bg-[#abeb17] !text-black !border-[#abeb17] font-semibold"
+                                        : "!bg-[#0d0c0c] !text-[#8A8A8A] !border-[#2A2A2A]"
+                                    }`}
+                                  >
+                                    {tiles[pr.tileId].name}
+                                  </button>
+                                );
+                              })
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="rounded-[6px] border border-[#1F1F1F] bg-[#121212]/80 p-3 space-y-2">
+                          <div className="text-[10px] uppercase tracking-[0.14em] text-[#F5F5F5] font-semibold">
+                            You Get
+                          </div>
+                          <Input
+                            type="number"
+                            mono
+                            min={0}
+                            max={partner.balance}
+                            step={50}
+                            value={reqCash}
+                            onChange={e => setReqCash(e.target.value)}
+                            placeholder="Cash (Rs.)"
+                            className="!py-1.5 !text-xs"
+                          />
+                          <div className="flex flex-wrap gap-1 max-h-32 overflow-y-auto">
+                            {theirDeeds.length === 0 ? (
+                              <span className="text-[11px] text-[#555555]">
+                                No deeds
+                              </span>
+                            ) : (
+                              theirDeeds.map(pr => {
+                                const on = reqProps.includes(pr.tileId);
+                                return (
+                                  <button
+                                    key={pr.tileId}
+                                    type="button"
+                                    onClick={() =>
+                                      toggleProp(
+                                        reqProps,
+                                        setReqProps,
+                                        pr.tileId
+                                      )
+                                    }
+                                    className={`!m-0 !px-2 !py-1 !text-[11px] rounded-[4px] border transition-colors ${
+                                      on
+                                        ? "!bg-[#abeb17] !text-black !border-[#abeb17] font-semibold"
+                                        : "!bg-[#0d0c0c] !text-[#8A8A8A] !border-[#2A2A2A]"
+                                    }`}
+                                  >
+                                    {tiles[pr.tileId].name}
+                                  </button>
+                                );
+                              })
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <Button
+                        variant="primary"
+                        className="w-full"
+                        onClick={() => {
+                          send("offer", {
+                            target: partner.id,
+                            give: Math.max(0, Math.floor(Number(offerCash) || 0)),
+                            take: Math.max(0, Math.floor(Number(reqCash) || 0)),
+                            send: offerProps,
+                            receive: reqProps
+                          });
+                          setTradeOpen(false);
+                        }}
+                      >
+                        Send Trade Offer
+                      </Button>
+                    </div>
+                  );
+                })()
+              )}
+            </Card>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -9,7 +9,7 @@ const DISTRICT_COLORS = [
   "#8C4A5E",
   "#B57B45",
   "#A63A3A",
-  "#C9A24B",
+  "#abeb17",
   "#2E7D4F",
   "#5B6275"
 ];
@@ -34,7 +34,7 @@ export default function PropertyCard({
   ownerName: string;
   ownerColor?: string;
 }) {
-  const districtColor = DISTRICT_COLORS[districts.indexOf(tile.district)] || "#C9A24B";
+  const districtColor = DISTRICT_COLORS[districts.indexOf(tile.district)] || "#abeb17";
   const activeLevel =
     prop?.ownerId && !prop.mortgaged ? Math.min(5, prop.buildingLevel) : -1;
   const hotelCount =
@@ -57,7 +57,7 @@ export default function PropertyCard({
               : "Draw Event Card";
 
     return (
-      <div className="relative overflow-hidden rounded-[8px] border border-[#1F1F1F] bg-[#0A0A0A] p-4 text-center">
+      <div className="relative overflow-hidden rounded-[8px] border border-[#1F1F1F] bg-[#0d0c0c] p-4 text-center">
         <div
           className="mx-auto mb-3 h-0.5 w-14"
           style={{ background: districtColor }}
@@ -68,15 +68,25 @@ export default function PropertyCard({
         <p className="mt-1 text-[10px] uppercase tracking-[0.18em] text-[#8A8A8A]">
           {tile.district} · {tile.type}
         </p>
-        <div className="mt-3 inline-block rounded-[6px] bg-[#121212] border border-[#1F1F1F] px-3 py-1.5 font-mono tabular-nums text-xs font-semibold text-[#C9A24B]">
+        <div className="mt-3 inline-block rounded-[6px] bg-[#121212] border border-[#1F1F1F] px-3 py-1.5 font-mono tabular-nums text-xs font-semibold text-[#abeb17]">
           {badge}
         </div>
       </div>
     );
   }
 
+  const cardStyle = prop?.ownerId && ownerColor
+    ? {
+        backgroundColor: prop.mortgaged ? "#121212" : `${ownerColor}24`,
+        borderColor: prop.mortgaged ? "#2A2A2A" : `${ownerColor}70`
+      }
+    : undefined;
+
   return (
-    <div className="relative overflow-hidden rounded-[8px] border border-[#1F1F1F] bg-[#0A0A0A] p-4">
+    <div
+      className="relative overflow-hidden rounded-[8px] border border-[#1F1F1F] bg-[#0d0c0c] p-4 transition-colors duration-150"
+      style={cardStyle}
+    >
       {/* Slim district color strip */}
       <div
         className="absolute inset-x-0 top-0 h-1"
@@ -114,7 +124,7 @@ export default function PropertyCard({
               key={idx}
               className={`flex items-center justify-between rounded-[4px] px-2 py-1.5 ${
                 isCurrent
-                  ? "bg-[#C9A24B]/10 text-[#C9A24B] font-semibold"
+                  ? "bg-[#abeb17]/10 text-[#abeb17] font-semibold"
                   : "text-[#8A8A8A]"
               }`}
             >
@@ -125,7 +135,7 @@ export default function PropertyCard({
               </span>
               <span
                 className={`font-mono tabular-nums font-semibold ${
-                  isCurrent ? "text-[#C9A24B]" : "text-[#F5F5F5]"
+                  isCurrent ? "text-[#abeb17]" : "text-[#F5F5F5]"
                 }`}
               >
                 Rs.{" "}
@@ -147,7 +157,7 @@ export default function PropertyCard({
           <div className="text-[10px] uppercase tracking-[0.12em] text-[#8A8A8A]">
             Deed Price
           </div>
-          <div className="mt-1 font-mono tabular-nums text-xs font-semibold text-[#C9A24B]">
+          <div className="mt-1 font-mono tabular-nums text-xs font-semibold text-[#abeb17]">
             Rs. {tile.price.toLocaleString()}
           </div>
         </div>

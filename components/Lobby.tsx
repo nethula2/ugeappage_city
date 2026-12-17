@@ -29,7 +29,7 @@ const LobbyCityScene = dynamic(() => import("./LobbyCityScene"), {
 function Wordmark() {
   return (
     <div className="font-display text-xl md:text-2xl font-bold tracking-tight text-[#F5F5F5]">
-      UGE APPAGE <span className="text-[#C9A24B]">CITY</span>
+      UGE APPAGE <span className="text-[#abeb17]">CITY</span>
     </div>
   );
 }
@@ -167,8 +167,8 @@ export default function Lobby() {
 
   if (room && room.status !== "LOBBY" && playerId) {
     return (
-      <main className="mx-auto max-w-[1440px] px-4 py-4">
-        <header className="flex items-center justify-between pb-3 mb-4 border-b border-[#1F1F1F]">
+      <main className="w-full min-h-screen px-4 lg:px-6 py-3 flex flex-col">
+        <header className="flex items-center justify-between pb-3 mb-3 border-b border-[#1F1F1F]">
           <Wordmark />
           <ConnectionStatus online={online} />
         </header>
@@ -203,19 +203,19 @@ export default function Lobby() {
   if (room && room.status === "LOBBY") {
     const hostPlayer = room.players.find(p => p.id === room.hostId);
     return (
-      <main className="mx-auto max-w-[1440px] px-4 py-5">
+      <main className="w-full min-h-screen px-4 lg:px-8 py-4 flex flex-col">
         <header className="flex items-center justify-between pb-4 mb-5 border-b border-[#1F1F1F]">
           <Wordmark />
           <ConnectionStatus online={online} />
         </header>
 
-        <div className="grid gap-4 lg:grid-cols-[290px_minmax(0,1fr)_340px] items-start">
+        <div className="grid flex-1 gap-4 lg:grid-cols-[300px_minmax(0,1fr)_340px] items-start">
           {/* Left column: Invite link + Chat */}
           <aside className="space-y-4">
             <Card
               title="Room Invitation"
               action={
-                <span className="font-mono tabular-nums text-xs font-semibold text-[#C9A24B]">
+                <span className="font-mono tabular-nums text-xs font-semibold text-[#abeb17]">
                   {room.code}
                 </span>
               }
@@ -323,7 +323,7 @@ export default function Lobby() {
             <Card
               title={
                 <span className="inline-flex items-center gap-2">
-                  <Users className="h-3.5 w-3.5 text-[#C9A24B]" strokeWidth={1.75} />
+                  <Users className="h-3.5 w-3.5 text-[#abeb17]" strokeWidth={1.75} />
                   Principals
                 </span>
               }
@@ -405,7 +405,7 @@ export default function Lobby() {
                       ) : (
                         <span
                           className="text-[11px] font-semibold uppercase tracking-[0.1em]"
-                          style={{ color: p.ready ? "#C9A24B" : "#555555" }}
+                          style={{ color: p.ready ? "#abeb17" : "#555555" }}
                         >
                           {p.ready ? "Ready" : "Standby"}
                         </span>
@@ -433,7 +433,7 @@ export default function Lobby() {
                   {host ? (
                     <button
                       type="button"
-                      className="rounded-[4px] border border-[#2A2A2A] bg-[#121212] px-2 py-1 text-[11px] text-[#F5F5F5] hover:border-[#C9A24B]"
+                      className="rounded-[4px] border border-[#2A2A2A] bg-[#121212] px-2 py-1 text-[11px] text-[#F5F5F5] hover:border-[#abeb17]"
                       disabled={blocked}
                       onClick={() =>
                         request(cb =>
@@ -488,7 +488,7 @@ export default function Lobby() {
                       }}
                     />
                   ) : (
-                    <span className="font-mono tabular-nums text-xs text-[#C9A24B]">
+                    <span className="font-mono tabular-nums text-xs text-[#abeb17]">
                       Rs. {(room.settings?.startingBalance ?? 20000).toLocaleString()}
                     </span>
                   )}
@@ -626,7 +626,7 @@ export default function Lobby() {
                   {host ? (
                     <button
                       type="button"
-                      className="rounded-[4px] border border-[#2A2A2A] bg-[#121212] px-2 py-1 text-[11px] text-[#F5F5F5] hover:border-[#C9A24B]"
+                      className="rounded-[4px] border border-[#2A2A2A] bg-[#121212] px-2 py-1 text-[11px] text-[#F5F5F5] hover:border-[#abeb17]"
                       disabled={blocked}
                       onClick={() =>
                         request(cb =>
@@ -654,7 +654,7 @@ export default function Lobby() {
                   {host ? (
                     <button
                       type="button"
-                      className="rounded-[4px] border border-[#2A2A2A] bg-[#121212] px-2 py-1 text-[11px] text-[#F5F5F5] hover:border-[#C9A24B]"
+                      className="rounded-[4px] border border-[#2A2A2A] bg-[#121212] px-2 py-1 text-[11px] text-[#F5F5F5] hover:border-[#abeb17]"
                       disabled={blocked}
                       onClick={() =>
                         request(cb =>
@@ -782,19 +782,19 @@ export default function Lobby() {
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-5 py-7 md:px-10">
-      <header className="flex items-center justify-between pb-5 border-b border-[#1F1F1F]">
+    <main className="w-full min-h-screen px-5 lg:px-10 py-6 flex flex-col justify-between">
+      <header className="flex items-center justify-between pb-4 border-b border-[#1F1F1F]">
         <Wordmark />
         <ConnectionStatus online={online} />
       </header>
 
-      <section className="grid items-center gap-8 py-10 lg:grid-cols-[1.2fr_1fr] lg:py-16">
+      <section className="grid flex-1 items-center gap-8 py-8 lg:grid-cols-[1.35fr_1fr] lg:py-12">
         <div className="space-y-4">
           <div className="eyebrow">Private Urban Exchange · 1–8 Principals</div>
           <h1 className="font-display text-4xl sm:text-5xl font-semibold tracking-tight text-[#F5F5F5] leading-[1.08]">
             Acquire districts.
             <br />
-            <span className="text-[#C9A24B]">Command the skyline.</span>
+            <span className="text-[#abeb17]">Command the skyline.</span>
           </h1>
           <p className="max-w-md text-sm leading-relaxed text-[#8A8A8A]">
             Establish a private room, negotiate deeds, structure credit, and

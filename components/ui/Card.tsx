@@ -20,7 +20,7 @@ export function Card({
     <div
       {...props}
       className={`rounded-[8px] border border-[#1F1F1F] ${
-        raised ? "bg-[#121212]" : "bg-[#0A0A0A]"
+        raised ? "bg-[#121212]" : "bg-[#0d0c0c]"
       } p-4 ${className}`}
     >
       {(title || action) && (

@@ -81,7 +81,7 @@ export default function RoomChat({
             aria-label="Chat recipient"
             value={toPlayerId}
             onChange={e => setToPlayerId(e.target.value)}
-            className="w-full rounded-[6px] bg-[#121212] border border-[#1F1F1F] px-2.5 py-1.5 text-[11px] text-[#8A8A8A] focus:border-[#C9A24B]"
+            className="w-full rounded-[6px] bg-[#121212] border border-[#1F1F1F] px-2.5 py-1.5 text-[11px] text-[#8A8A8A] focus:border-[#abeb17]"
           >
             <option value="">To: Everyone (Public)</option>
             {others.map(p => (

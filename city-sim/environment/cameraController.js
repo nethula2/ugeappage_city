@@ -14,6 +14,7 @@ export function configureOrbitControls(ctl) {
   ctl.screenSpacePanning = false;
   ctl.enableRotate = true;
   ctl.enableZoom = true;
+  ctl.zoomToCursor = true;
   ctl.enablePan = true;
 }
 

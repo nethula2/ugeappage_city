@@ -611,7 +611,7 @@ export function step(state, id, m, now, rng) {
     } else if (act === 'open_deposit') {
       check(['waiting', 'buying', 'building'].includes(phase))
       const amt = Number(m.amount)
-      check((amt === 200 || amt === 500) && p.balance >= amt)
+      check(Number.isSafeInteger(amt) && amt >= 50 && p.balance >= amt)
       p.balance -= amt
       g.deposits = g.deposits || []
       g.deposits.push({

@@ -35,7 +35,7 @@ function createWindowTexture(seed: number) {
     for (let x = 8; x < 120; x += 14) {
       const lit = rand();
       if (lit > 0.62) {
-        ctx.fillStyle = lit > 0.88 ? "#E8C574" : "#C9A24B";
+        ctx.fillStyle = lit > 0.88 ? "#E8C574" : "#abeb17";
         ctx.globalAlpha = 0.45 + rand() * 0.45;
         ctx.fillRect(x, y, 8, 6);
       } else if (lit > 0.48) {
@@ -91,7 +91,7 @@ function CityTower({ spec }: { spec: TowerSpec }) {
           color={spec.shade}
           roughness={0.78}
           metalness={0.22}
-          emissive="#C9A24B"
+          emissive="#abeb17"
           emissiveMap={winTex ?? undefined}
           emissiveIntensity={0.85}
         />
@@ -109,13 +109,13 @@ function CityTower({ spec }: { spec: TowerSpec }) {
       {spec.crown && (
         <mesh position={[0, spec.h / 2 + 0.02, 0]}>
           <boxGeometry args={[spec.w + 0.03, 0.04, spec.d + 0.03]} />
-          <meshBasicMaterial color="#C9A24B" />
+          <meshBasicMaterial color="#abeb17" />
         </mesh>
       )}
       {spec.spire && (
         <mesh position={[0, spec.h / 2 + 0.85, 0]}>
           <cylinderGeometry args={[0.02, 0.06, 1.4, 8]} />
-          <meshStandardMaterial color="#C9A24B" roughness={0.3} metalness={0.8} />
+          <meshStandardMaterial color="#abeb17" roughness={0.3} metalness={0.8} />
         </mesh>
       )}
     </group>
@@ -145,7 +145,7 @@ function CityCluster({ reducedMotion }: { reducedMotion: boolean }) {
       {/* Fine antique gold ring around downtown */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]}>
         <ringGeometry args={[5.8, 5.86, 96]} />
-        <meshBasicMaterial color="#C9A24B" transparent opacity={0.45} />
+        <meshBasicMaterial color="#abeb17" transparent opacity={0.45} />
       </mesh>
 
       {TOWERS.map((spec, idx) => (
@@ -192,13 +192,13 @@ export default function LobbyCityScene({ className = "" }: { className?: string 
         {/* Subtle cool fill light */}
         <directionalLight position={[10, 6, 8]} intensity={0.45} color="#6E7F94" />
         {/* Downtown warm core */}
-        <pointLight position={[0, 3.5, 0]} intensity={6} distance={14} color="#C9A24B" />
+        <pointLight position={[0, 3.5, 0]} intensity={6} distance={14} color="#abeb17" />
 
         <CityCluster reducedMotion={reducedMotion} />
       </Canvas>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/90 to-transparent" />
       <div className="pointer-events-none absolute bottom-3 left-3.5 flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.2em] text-[#8A8A8A]">
-        <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#C9A24B]" />
+        <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#abeb17]" />
         Metropolitan Sector · Live Model
       </div>
     </div>

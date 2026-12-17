@@ -1,23 +1,17 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { Cormorant_Garamond, IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
+import { Poppins, JetBrains_Mono } from "next/font/google";
 
-const display = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["600", "700"],
-  variable: "--font-display"
-});
-
-const sans = IBM_Plex_Sans({
+const poppins = Poppins({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-sans"
 });
 
-const mono = IBM_Plex_Mono({
+const mono = JetBrains_Mono({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-mono"
 });
 
@@ -34,9 +28,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${display.variable} ${sans.variable} ${mono.variable}`}
+      className={`${poppins.variable} ${mono.variable}`}
+      style={{ ["--font-display" as string]: "var(--font-sans)" }}
     >
-      <body className="font-sans antialiased selection:bg-[#C9A24B] selection:text-black">
+      <body className="font-sans antialiased selection:bg-[#abeb17] selection:text-black">
         {children}
       </body>
     </html>

@@ -121,8 +121,8 @@ function tiltSign() {
   sign.rotation.x = -Math.min(1.52, Math.max(0, ((cam.position.y - 25) / 260) * 1.52));
 }
 
-// Matte black stone board base
-box(board, '#08080a', 0, -6, 0, 446, 8, 446);
+// Clean white board base
+box(board, '#e6e6e9', 0, -6, 0, 446, 8, 446);
 
 // 40 Sri Lankan property & event tiles
 const plots = [];
@@ -163,11 +163,11 @@ function printTile(i, name, color) {
   const h = (el.height = 480);
   const c = el.getContext('2d');
   const event = special[i];
-  const ink = '#F5F5F5';
-  const gold = '#C9A24B';
-  c.fillStyle = event ? '#0A0A0D' : '#101014';
+  const ink = '#111111';
+  const accent = '#8B6B1F';
+  c.fillStyle = event ? '#FAF8F5' : '#FFFFFF';
   c.fillRect(0, 0, w, h);
-  c.fillStyle = 'rgba(201,162,75,0.45)';
+  c.fillStyle = '#D4D4D8';
   c.fillRect(2, 2, w - 4, 2);
   c.fillRect(2, h - 4, w - 4, 2);
   c.fillRect(2, 2, 2, h - 4);
@@ -176,23 +176,23 @@ function printTile(i, name, color) {
   c.textBaseline = 'middle';
   function write(str, y, size, col = ink) {
     c.fillStyle = col;
-    c.font = 'bold ' + size + 'px Georgia,serif';
+    c.font = '700 ' + size + 'px Poppins, Arial, sans-serif';
     c.fillText(str, w / 2, y, w - 24);
   }
   if (!event) {
     c.fillStyle = color;
-    c.fillRect(4, 4, w - 8, 24);
-    c.fillStyle = gold;
-    c.fillRect(4, 28, w - 8, 2);
-    write('UGE · ' + String(i).padStart(2, '0'), 64, 26, '#8A8A8A');
+    c.fillRect(4, 4, w - 8, 30);
+    c.fillStyle = '#D4D4D8';
+    c.fillRect(4, 34, w - 8, 2);
+    write('UGE · ' + String(i).padStart(2, '0'), 66, 24, '#555555');
   } else {
-    write(event[0], i % 10 ? 100 : 122, i % 10 ? 138 : 170, [7, 22, 36].includes(i) ? '#C9A24B' : '#8A8A8A');
+    write(event[0], i % 10 ? 100 : 122, i % 10 ? 132 : 164, [7, 22, 36].includes(i) ? '#B3261E' : '#111111');
   }
   const parts = name.toUpperCase().split(' ');
-  parts.forEach((s, j) => write(s, (event ? 248 : 210) + (j - (parts.length - 1) / 2) * 52, i % 10 ? 42 : 52, ink));
-  c.fillStyle = 'rgba(201,162,75,0.5)';
+  parts.forEach((s, j) => write(s, (event ? 248 : 210) + (j - (parts.length - 1) / 2) * 50, i % 10 ? 40 : 48, ink));
+  c.fillStyle = '#D4D4D8';
   c.fillRect(w * 0.22, 356, w * 0.56, 2);
-  write(event ? event[1] : 'Rs. ' + values[i], 414, i % 10 ? 34 : 36, gold);
+  write(event ? event[1] : 'Rs. ' + values[i], 414, i % 10 ? 34 : 36, event ? '#111111' : accent);
   const map = new T.CanvasTexture(el);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 8;
@@ -347,6 +347,8 @@ function stationery(x, z, angle, label, ink, card = false, thick = 0.6) {
   furniture(pack, new T.PlaneGeometry(w, d).rotateX(-pi / 2), new T.MeshStandardMaterial({ map: face, roughness: 0.75, fog: false }), 0, thick + 0.15, 0);
 }
 
+const chipsGroup = new T.Group();
+scene.add(chipsGroup);
 for (const [x, z, a] of [
   [-277, 69, 1.28],
   [279, -74, -1.35],
@@ -358,7 +360,7 @@ for (const [x, z, a] of [
     stationery(x - 14 * j * Math.sin(a), z + 14 * j * Math.cos(a), b, ['20', '50', '100'][j], ['#132a1e', '#17171a', '#1a241b'][j], false, 0.75 + j * 0.55);
   }
   const stack = new T.Group();
-  scene.add(stack);
+  chipsGroup.add(stack);
   stack.position.set(x + 32 * Math.cos(a), -9.9, z + 32 * Math.sin(a));
   for (let c = 0; c < 5; c++) {
     const chip = new T.Mesh(new T.CylinderGeometry(5.5, 5.5, 1.2, 24), material(c % 2 ? '#C9A24B' : '#151518'));
@@ -572,6 +574,7 @@ const scheduler = new RenderScheduler();
 
 let active = null;
 let night = false;
+let mapOnly = false;
 let drag = null;
 let last = 0;
 const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -580,10 +583,12 @@ if (innerWidth > 980) $('layers').open = true;
 function lighting() {
   $('night').classList.toggle('on', night);
   $('night').textContent = night ? 'Day' : 'Night';
-  scene.background = garden;
-  scene.backgroundIntensity = night ? 0.03 : 1.04;
+  if (!mapOnly) {
+    scene.background = garden;
+    scene.backgroundIntensity = night ? 0.03 : 1.04;
+    scene.fog = new T.FogExp2(night ? 0x000000 : 0xffefd5, night ? 0.00075 : 0.00031);
+  }
   sun.color.set(night ? '#c8dcff' : '#ffe2b6');
-  scene.fog = new T.FogExp2(night ? 0x000000 : 0xffefd5, night ? 0.00075 : 0.00031);
   sky.intensity = night ? 0.82 : 1.78;
   sun.intensity = night ? 0.26 : 2.25;
   sky.color.set(night ? '#809eff' : '#dff4ff');
@@ -628,10 +633,23 @@ function reset(top = false) {
   cancelShot();
   active = null;
   $('info').hidden = true;
+  mapOnly = top;
+  table.visible = !top;
+  paper.visible = !top;
+  room.visible = !top;
+  chipsGroup.visible = !top;
+  $('top').classList.toggle('on', top);
+  $('orbit').classList.toggle('on', !top);
+  if (top) {
+    scene.background = new T.Color(0x000000);
+    scene.fog = null;
+  } else {
+    lighting();
+  }
   const k = Math.max(1, 1 / cam.aspect);
   ctl.maxDistance = 1250 * k;
   ctl.target.set(0, 0, top ? 0 : 36);
-  cam.position.set(...(top ? [0, Math.max(542 * k, (535 * innerHeight) / Math.max(220, innerHeight - 125)), 0.01] : [125 * k, 357 * k, 611 * k]));
+  cam.position.set(...(top ? [0, Math.max(525 * k, (505 * innerHeight) / Math.max(220, innerHeight - 80)), 0.01] : [125 * k, 357 * k, 611 * k]));
   ctl.update();
   scheduler.invalidate();
 }
@@ -792,6 +810,8 @@ function estate(i, level, owner, demo) {
   return root;
 }
 
+const whiteTint = new T.Color(0xffffff);
+const ownerTint = new T.Color();
 function refresh() {
   if (!match) return;
   for (let i = 0; i < match.players.length; i++) if (!markers[i]) markers.push(pawn(match.players[i].color));
@@ -800,6 +820,15 @@ function refresh() {
   for (let i = 0; i < 40; i++) {
     const land = lands.get(i);
     const owner = land && owners.get(land.ownerId);
+    const tileMat = plots[i]?.mesh?.material;
+    if (tileMat?.color) {
+      if (owner) {
+        ownerTint.set(land.mortgaged ? '#9ca3af' : owner.color).lerp(whiteTint, land.mortgaged ? 0.5 : 0.65);
+        tileMat.color.copy(ownerTint);
+      } else {
+        tileMat.color.setHex(0xffffff);
+      }
+    }
     const level = owner ? land.buildingLevel : null;
     const color = owner ? (land.mortgaged ? '#868b90' : owner.color) : null;
     const old = estates[i];
@@ -954,7 +983,7 @@ function drawDice() {
   const h = (w * 3.2) / 6;
   r.autoClear = false;
   r.clearDepth();
-  r.setViewport((innerWidth - w) / 2, match.phase === 'rolling' ? (innerHeight - h) / 2 : shot ? innerHeight - h - 3 : 55, w, h);
+  r.setViewport((innerWidth - w) / 2, match.phase === 'rolling' ? (innerHeight - h) / 2 : shot ? innerHeight - h - 3 : 138, w, h);
   r.render(tray, eye);
   r.setViewport(0, 0, innerWidth, innerHeight);
   r.autoClear = true;

@@ -636,7 +636,51 @@ io.on("connection", socket => {
   socket.on("leave", callback => {
     run(callback, async () => {
       const { room, code, guestId } = await membership();
-      if(room.status==='STARTED')throw Error('Reconnect to your active game.')
+      const remaining = room.members.filter(
+        m => m.guestId !== guestId
+      );
+      if (room.status === "STARTED") {
+        if (!remaining.length) {
+          active.delete(code);
+          await db.room.delete({ where: { id: room.id } });
+        } else {
+          const g = await loadMatch(code);
+          if (!g.players.find(p => p.id === guestId)?.out) {
+            const res = step(
+              g,
+              null,
+              { kind: "remove", target: guestId, revision: g.revision },
+              Date.now(),
+              randomFace
+            );
+            await commit(code, res);
+          }
+          const successor =
+            remaining.find(m => connected(code, m.guestId)) || remaining[0];
+          await db.$transaction(async tx => {
+            await tx.membership.delete({
+              where: { roomId_guestId: { roomId: room.id, guestId } }
+            });
+            if (room.hostId === guestId) {
+              await tx.room.update({
+                where: { id: room.id },
+                data: { hostId: successor.guestId }
+              });
+            }
+          });
+        }
+        for (const other of io.sockets.sockets.values()) {
+          if (other.data.code === code && other.data.guestId === guestId) {
+            await other.leave(code);
+            other.data.code = undefined;
+            other.data.guestId = undefined;
+            if (other.id !== socket.id) {
+              other.emit("removed", "You left the match.");
+            }
+          }
+        }
+        return { code, playerId: guestId };
+      }
       if(room.status==='FINISHED'){
         for(const peer of io.sockets.sockets.values()){
           if(peer.data.code===code&&peer.data.guestId===guestId){
@@ -647,9 +691,6 @@ io.on("connection", socket => {
         }
         return {code,playerId:guestId}
       }
-      const remaining = room.members.filter(
-        m => m.guestId !== guestId
-      );
       if (!remaining.length) {
         await db.room.delete({ where: { id: room.id } });
       } else {
